@@ -1,0 +1,19 @@
+# Build output
+bin/
+target/
+*.class
+
+# db4o data files (gerados em tempo de execucao)
+*.db4o
+
+# Eclipse
+.settings/
+.classpath
+.project
+.metadata/
+
+# OS / editores
+desktop.ini
+.DS_Store
+Thumbs.db
+*.swp
