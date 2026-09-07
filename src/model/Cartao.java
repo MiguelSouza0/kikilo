@@ -11,6 +11,13 @@ public class Cartao {
 	private List<Item> listaDeItens = new ArrayList<Item>();
 	private double valorCartao;
 
+	public Cartao() {
+	}
+
+	public Cartao(LocalDateTime dataHora) {
+		this.dataHora = dataHora;
+	}
+
 	public long getId() {
 		return id;
 	}

@@ -7,6 +7,15 @@ public class Produto {
 	private double preco;
 	private boolean pesado;
 
+	public Produto() {
+	}
+
+	public Produto(String nome, double preco, boolean pesado) {
+		this.nome = nome;
+		this.preco = preco;
+		this.pesado = pesado;
+	}
+
 	public long getId() {
 		return id;
 	}
