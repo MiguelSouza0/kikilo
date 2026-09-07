@@ -7,8 +7,12 @@ package appconsole;
 
 // Tarefa do projeto: listar todos os objetos do banco, incluindo seus relacionamentos
 
-import com.db4o.ObjectContainer;
+import java.util.List;
 
+import com.db4o.ObjectContainer;
+import com.db4o.query.Query;
+
+import model.Produto;
 import util.Util;
 
 public class Listar {
@@ -31,7 +35,13 @@ public class Listar {
 	}
 
 	private void listarProdutos() {
-		// TODO: consultar e listar todos os Produto
+		System.out.println("\n---listagem de produtos:");
+		Query q = manager.query();
+		q.constrain(Produto.class);
+		List<Produto> produtos = q.execute();
+		for (Produto p : produtos)
+			System.out.println("id=" + p.getId() + ", nome=" + p.getNome() + ", preco=" + p.getPreco()
+					+ ", pesado=" + p.isPesado());
 	}
 
 	private void listarCartoes() {

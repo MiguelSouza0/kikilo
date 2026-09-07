@@ -9,6 +9,7 @@ package appconsole;
 
 import com.db4o.ObjectContainer;
 
+import model.Produto;
 import util.Util;
 
 public class Cadastrar {
@@ -31,7 +32,19 @@ public class Cadastrar {
 	}
 
 	private void cadastrarProdutos() {
-		// TODO: criar e persistir varios objetos Produto (leves e pesados)
+		System.out.println("cadastrando produtos...");
+
+		Produto p1 = new Produto("Refrigerante", 5.00, false);
+		manager.store(p1);
+		manager.commit();
+
+		Produto p2 = new Produto("Suco", 4.50, false);
+		manager.store(p2);
+		manager.commit();
+
+		Produto p3 = new Produto("Self-service", 49.90, true);
+		manager.store(p3);
+		manager.commit();
 	}
 
 	private void cadastrarCartoes() {
