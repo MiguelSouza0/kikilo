@@ -50,4 +50,11 @@ public class Cartao {
 		this.valorCartao = valorCartao;
 	}
 
+	public void adicionarItem(Produto produto, double quantidade) {
+		Item item = new Item(produto, quantidade);
+		item.calcularValorItem();
+		listaDeItens.add(item);
+		valorCartao += item.getValorItem();
+	}
+
 }

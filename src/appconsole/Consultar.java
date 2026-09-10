@@ -7,8 +7,13 @@ package appconsole;
 
 // Tarefa do projeto: implementar as 3 consultas do tema
 
-import com.db4o.ObjectContainer;
+import java.time.LocalDate;
+import java.util.List;
+import com.db4o.query.Query;
+import model.Cartao;
+import model.Item;
 
+import com.db4o.ObjectContainer;
 import util.Util;
 
 public class Consultar {
@@ -32,15 +37,41 @@ public class Consultar {
 	}
 
 	private void consultarCartoesPorData() {
-		// TODO: consulta 1 - listar os Cartao de uma determinada data
+		LocalDate dataAlvo = LocalDate.of(2026, 9, 9);
+
+		System.out.println("\n---cartoes na data " + dataAlvo + ":");
+		Query q = manager.query();
+		q.constrain(Cartao.class);
+		List<Cartao> cartoes = q.execute();
+		for (Cartao c : cartoes)
+			if (c.getDataHora().toLocalDate().equals(dataAlvo))
+				System.out.println("id=" + c.getId() + ", dataHora=" + c.getDataHora() + ", valorCartao="
+						+ c.getValorCartao());
 	}
 
 	private void consultarItensDeUmCartao() {
-		// TODO: consulta 2 - listar os Itens de um determinado Cartao
+		Query q = manager.query();
+		q.constrain(Cartao.class);
+		List<Cartao> cartoes = q.execute();
+		Cartao cartao = cartoes.get(0);
+
+		System.out.println("\n---itens do cartao id=" + cartao.getId() + ":");
+		for (Item i : cartao.getListaDeItens())
+			System.out.println("produto=" + i.getProduto().getNome() + ", quantidade=" + i.getQuantidade()
+					+ ", valorItem=" + i.getValorItem());
 	}
 
 	private void consultarCartoesComMaisDeXItens() {
-		// TODO: consulta 3 - listar os Cartao com mais de X itens
+		int x = 1;
+
+		System.out.println("\n---cartoes com mais de " + x + " itens:");
+		Query q = manager.query();
+		q.constrain(Cartao.class);
+		List<Cartao> cartoes = q.execute();
+		for (Cartao c : cartoes)
+			if (c.getListaDeItens().size() > x)
+				System.out.println("id=" + c.getId() + ", dataHora=" + c.getDataHora() + ", qtdItens="
+						+ c.getListaDeItens().size());
 	}
 
 	// =================================================

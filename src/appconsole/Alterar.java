@@ -7,8 +7,12 @@ package appconsole;
 
 // Tarefa do projeto: remover um relacionamento existente entre dois objetos do banco
 
-import com.db4o.ObjectContainer;
+import java.util.List;
+import com.db4o.query.Query;
+import model.Cartao;
+import model.Item;
 
+import com.db4o.ObjectContainer;
 import util.Util;
 
 public class Alterar {
@@ -30,8 +34,19 @@ public class Alterar {
 	}
 
 	private void removerItemDoCartao() {
-		// TODO: localizar um Cartao e remover um dos seus Itens (relacionamento
-		// Cartao-Item), atualizar o Cartao no banco e cuidar do Item que fica orfao
+		Query q = manager.query();
+		q.constrain(Cartao.class);
+		List<Cartao> cartoes = q.execute();
+		Cartao cartao = cartoes.get(0);
+
+		Item item = cartao.getListaDeItens().remove(0);
+		cartao.setValorCartao(cartao.getValorCartao() - item.getValorItem());
+
+		manager.store(cartao);
+		manager.delete(item);
+		manager.commit();
+
+		System.out.println("item id=" + item.getId() + " removido do cartao id=" + cartao.getId());
 	}
 
 	// =================================================

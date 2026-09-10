@@ -7,8 +7,12 @@ package appconsole;
 
 // Tarefa do projeto (Apagar.java): apagar um objeto que tenha relacionamento(s)
 
-import com.db4o.ObjectContainer;
+import java.util.List;
+import com.db4o.query.Query;
+import model.Cartao;
+import model.Item;
 
+import com.db4o.ObjectContainer;
 import util.Util;
 
 public class Deletar {
@@ -30,8 +34,18 @@ public class Deletar {
 	}
 
 	private void apagarCartao() {
-		// TODO: localizar um Cartao e apagar em cascata (Cartao + Itens),
-		// evitando que os Itens fiquem orfaos no banco
+		Query q = manager.query();
+		q.constrain(Cartao.class);
+		List<Cartao> cartoes = q.execute();
+		Cartao cartao = cartoes.get(0);
+
+		for (Item item : cartao.getListaDeItens())
+			manager.delete(item);
+
+		manager.delete(cartao);
+		manager.commit();
+
+		System.out.println("cartao id=" + cartao.getId() + " apagado, junto com seus itens");
 	}
 
 	// =================================================
