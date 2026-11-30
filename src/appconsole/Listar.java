@@ -8,16 +8,15 @@ package appconsole;
 // Tarefa do projeto: listar todos os objetos do banco, incluindo seus relacionamentos
 
 import java.util.List;
-import com.db4o.query.Query;
+
+import jakarta.persistence.EntityManager;
 import model.Cartao;
 import model.Item;
-
-import com.db4o.ObjectContainer;
 import model.Produto;
 import util.Util;
 
 public class Listar {
-	private ObjectContainer manager;
+	private EntityManager manager;
 
 	public Listar() {
 		try {
@@ -25,10 +24,11 @@ public class Listar {
 			manager = Util.getManager();
 
 			listarProdutos();
+			listarItens();
 			listarCartoes();
 
 		} catch (Exception e) {
-			System.out.println(e.getMessage());
+			System.out.println("problema: " + e.getMessage());
 		}
 
 		Util.desconectar();
@@ -37,25 +37,36 @@ public class Listar {
 
 	private void listarProdutos() {
 		System.out.println("\n---listagem de produtos:");
-		Query q = manager.query();
-		q.constrain(Produto.class);
-		List<Produto> produtos = q.execute();
+		List<Produto> produtos = manager
+				.createQuery("select p from Produto p order by p.id", Produto.class)
+				.getResultList();
 		for (Produto p : produtos)
 			System.out.println("id=" + p.getId() + ", nome=" + p.getNome() + ", preco=" + p.getPreco()
 					+ ", pesado=" + p.isPesado());
 	}
 
+	private void listarItens() {
+		System.out.println("\n---listagem de itens:");
+		List<Item> itens = manager
+				.createQuery("select i from Item i order by i.id", Item.class)
+				.getResultList();
+		for (Item i : itens)
+			System.out.println("id=" + i.getId() + ", cartao=" + i.getCartao().getId() + ", produto="
+					+ i.getProduto().getNome() + ", quantidade=" + String.format("%.3f", i.getQuantidade())
+					+ ", valorItem=" + String.format("%.2f", i.getValorItem()));
+	}
+
 	private void listarCartoes() {
 		System.out.println("\n---listagem de cartoes:");
-		Query q = manager.query();
-		q.constrain(Cartao.class);
-		List<Cartao> cartoes = q.execute();
+		List<Cartao> cartoes = manager
+				.createQuery("select c from Cartao c order by c.id", Cartao.class)
+				.getResultList();
 		for (Cartao c : cartoes) {
-			System.out.println("cartao id=" + c.getId() + ", dataHora=" + c.getDataHora() + ", valorCartao="
-					+ c.getValorCartao());
+			System.out.println("cartao id=" + c.getId() + ", data=" + c.getData() + ", valorCartao="
+					+ String.format("%.2f", c.getValorCartao()));
 			for (Item i : c.getListaDeItens())
 				System.out.println("    item id=" + i.getId() + ", produto=" + i.getProduto().getNome()
-						+ ", quantidade=" + i.getQuantidade() + ", valorItem=" + i.getValorItem());
+						+ ", quantidade=" + String.format("%.3f", i.getQuantidade()) + ", valorItem=" + String.format("%.2f", i.getValorItem()));
 		}
 	}
 

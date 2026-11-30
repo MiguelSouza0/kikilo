@@ -7,16 +7,13 @@ package appconsole;
 
 // Tarefa do projeto: remover um relacionamento existente entre dois objetos do banco
 
-import java.util.List;
-import com.db4o.query.Query;
+import jakarta.persistence.EntityManager;
 import model.Cartao;
 import model.Item;
-
-import com.db4o.ObjectContainer;
 import util.Util;
 
 public class Alterar {
-	private ObjectContainer manager;
+	private EntityManager manager;
 
 	public Alterar() {
 		try {
@@ -26,7 +23,9 @@ public class Alterar {
 			removerItemDoCartao();
 
 		} catch (Exception e) {
-			System.out.println(e.getMessage());
+			if (manager != null && manager.getTransaction().isActive())
+				manager.getTransaction().rollback();
+			System.out.println("problema: " + e.getMessage());
 		}
 
 		Util.desconectar();
@@ -34,17 +33,20 @@ public class Alterar {
 	}
 
 	private void removerItemDoCartao() {
-		Query q = manager.query();
-		q.constrain(Cartao.class);
-		List<Cartao> cartoes = q.execute();
-		Cartao cartao = cartoes.get(0);
+		Cartao cartao = manager
+				.createQuery("select c from Cartao c where size(c.listaDeItens) > 0 order by c.id", Cartao.class)
+				.setMaxResults(1)
+				.getSingleResultOrNull();
+		if (cartao == null) {
+			System.out.println("nenhum cartao com itens no banco");
+			return;
+		}
 
-		Item item = cartao.getListaDeItens().remove(0);
-		cartao.setValorCartao(cartao.getValorCartao() - item.getValorItem());
-
-		manager.store(cartao);
-		manager.delete(item);
-		manager.commit();
+		manager.getTransaction().begin();
+		Item item = cartao.getListaDeItens().get(0);
+		// orphanRemoval: o item removido da lista e apagado do banco
+		cartao.removerItem(item);
+		manager.getTransaction().commit();
 
 		System.out.println("item id=" + item.getId() + " removido do cartao id=" + cartao.getId());
 	}

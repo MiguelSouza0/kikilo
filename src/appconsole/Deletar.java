@@ -7,16 +7,12 @@ package appconsole;
 
 // Tarefa do projeto (Apagar.java): apagar um objeto que tenha relacionamento(s)
 
-import java.util.List;
-import com.db4o.query.Query;
+import jakarta.persistence.EntityManager;
 import model.Cartao;
-import model.Item;
-
-import com.db4o.ObjectContainer;
 import util.Util;
 
 public class Deletar {
-	private ObjectContainer manager;
+	private EntityManager manager;
 
 	public Deletar() {
 		try {
@@ -26,7 +22,9 @@ public class Deletar {
 			apagarCartao();
 
 		} catch (Exception e) {
-			System.out.println(e.getMessage());
+			if (manager != null && manager.getTransaction().isActive())
+				manager.getTransaction().rollback();
+			System.out.println("problema: " + e.getMessage());
 		}
 
 		Util.desconectar();
@@ -34,16 +32,19 @@ public class Deletar {
 	}
 
 	private void apagarCartao() {
-		Query q = manager.query();
-		q.constrain(Cartao.class);
-		List<Cartao> cartoes = q.execute();
-		Cartao cartao = cartoes.get(0);
+		Cartao cartao = manager
+				.createQuery("select c from Cartao c order by c.id", Cartao.class)
+				.setMaxResults(1)
+				.getSingleResultOrNull();
+		if (cartao == null) {
+			System.out.println("nenhum cartao no banco");
+			return;
+		}
 
-		for (Item item : cartao.getListaDeItens())
-			manager.delete(item);
-
-		manager.delete(cartao);
-		manager.commit();
+		manager.getTransaction().begin();
+		// cascata: os itens do cartao sao apagados junto (os produtos permanecem)
+		manager.remove(cartao);
+		manager.getTransaction().commit();
 
 		System.out.println("cartao id=" + cartao.getId() + " apagado, junto com seus itens");
 	}

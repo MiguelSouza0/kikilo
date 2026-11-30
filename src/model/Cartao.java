@@ -1,45 +1,56 @@
 package model;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "cartao20242370001")
 public class Cartao {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private long id;
-	private LocalDateTime dataHora;
+	private LocalDate data;
+
+	// cascata total: itens sao gravados/apagados junto com o cartao
+	// orphanRemoval: item removido da lista e apagado do banco (nao fica orfao)
+	@OneToMany(mappedBy = "cartao", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("id")
 	private List<Item> listaDeItens = new ArrayList<Item>();
+
 	private double valorCartao;
 
 	public Cartao() {
 	}
 
-	public Cartao(LocalDateTime dataHora) {
-		this.dataHora = dataHora;
+	public Cartao(LocalDate data) {
+		this.data = data;
 	}
 
 	public long getId() {
 		return id;
 	}
 
-	public void setId(long id) {
-		this.id = id;
+	public LocalDate getData() {
+		return data;
 	}
 
-	public LocalDateTime getDataHora() {
-		return dataHora;
-	}
-
-	public void setDataHora(LocalDateTime dataHora) {
-		this.dataHora = dataHora;
+	public void setData(LocalDate data) {
+		this.data = data;
 	}
 
 	public List<Item> getListaDeItens() {
 		return listaDeItens;
-	}
-
-	public void setListaDeItens(List<Item> listaDeItens) {
-		this.listaDeItens = listaDeItens;
 	}
 
 	public double getValorCartao() {
@@ -53,8 +64,15 @@ public class Cartao {
 	public void adicionarItem(Produto produto, double quantidade) {
 		Item item = new Item(produto, quantidade);
 		item.calcularValorItem();
+		item.setCartao(this);
 		listaDeItens.add(item);
 		valorCartao += item.getValorItem();
+	}
+
+	public void removerItem(Item item) {
+		listaDeItens.remove(item);
+		item.setCartao(null);
+		valorCartao -= item.getValorItem();
 	}
 
 }

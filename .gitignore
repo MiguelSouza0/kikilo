@@ -19,3 +19,6 @@ Thumbs.db
 *.swp
 
 docs/
+
+# log gerado pelas aplicacoes
+log4j2.log

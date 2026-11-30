@@ -7,17 +7,16 @@ package appconsole;
 
 // Tarefa do projeto: cadastrar varios objetos no banco, incluindo seus relacionamentos
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.function.Function;
-import com.db4o.query.Query;
-import model.Cartao;
 
-import com.db4o.ObjectContainer;
+import jakarta.persistence.EntityManager;
+import model.Cartao;
 import model.Produto;
 import util.Util;
 
 public class Cadastrar {
-	private ObjectContainer manager;
+	private EntityManager manager;
 
 	public Cadastrar() {
 		try {
@@ -28,7 +27,9 @@ public class Cadastrar {
 			cadastrarCartoes();
 
 		} catch (Exception e) {
-			System.out.println(e.getMessage());
+			if (manager != null && manager.getTransaction().isActive())
+				manager.getTransaction().rollback();
+			System.out.println("problema: " + e.getMessage());
 		}
 
 		Util.desconectar();
@@ -38,44 +39,67 @@ public class Cadastrar {
 	private void cadastrarProdutos() {
 		System.out.println("cadastrando produtos...");
 
-		Produto p1 = new Produto("Refrigerante", 5.00, false);
-		manager.store(p1);
-		manager.commit();
-
-		Produto p2 = new Produto("Suco", 4.50, false);
-		manager.store(p2);
-		manager.commit();
-
-		Produto p3 = new Produto("Self-service", 49.90, true);
-		manager.store(p3);
-		manager.commit();
+		manager.getTransaction().begin();
+		manager.persist(new Produto("Refrigerante", 5.00, false));
+		manager.persist(new Produto("Suco", 4.50, false));
+		manager.persist(new Produto("Self-service", 49.90, true));
+		manager.persist(new Produto("Agua Mineral", 3.00, false));
+		manager.persist(new Produto("Cerveja", 8.00, false));
+		manager.persist(new Produto("Salgado", 6.50, false));
+		manager.persist(new Produto("Sobremesa", 7.00, false));
+		manager.persist(new Produto("Prato Feito", 65.00, true));
+		manager.getTransaction().commit();
 	}
 
 	private void cadastrarCartoes() {
 		System.out.println("cadastrando cartoes...");
 
-		Function<String, Produto> buscarProdutoPorNome = nome -> {
-			Query q = manager.query();
-			q.constrain(Produto.class);
-			q.descend("nome").constrain(nome);
-			return (Produto) q.execute().get(0);
-		};
+		Function<String, Produto> buscarProdutoPorNome = nome -> manager
+				.createQuery("select p from Produto p where p.nome = :nome", Produto.class)
+				.setParameter("nome", nome)
+				.getSingleResult();
 
 		Produto refrigerante = buscarProdutoPorNome.apply("Refrigerante");
 		Produto suco = buscarProdutoPorNome.apply("Suco");
 		Produto selfService = buscarProdutoPorNome.apply("Self-service");
+		Produto agua = buscarProdutoPorNome.apply("Agua Mineral");
+		Produto cerveja = buscarProdutoPorNome.apply("Cerveja");
+		Produto salgado = buscarProdutoPorNome.apply("Salgado");
+		Produto sobremesa = buscarProdutoPorNome.apply("Sobremesa");
+		Produto pratoFeito = buscarProdutoPorNome.apply("Prato Feito");
 
-		Cartao c1 = new Cartao(LocalDateTime.of(2026, 9, 9, 12, 30));
+		manager.getTransaction().begin();
+
+		// os itens sao gravados em cascata junto com o cartao
+		Cartao c1 = new Cartao(LocalDate.of(2026, 9, 9));
 		c1.adicionarItem(refrigerante, 2);
 		c1.adicionarItem(selfService, 0.450);
-		manager.store(c1);
-		manager.commit();
+		manager.persist(c1);
 
-		Cartao c2 = new Cartao(LocalDateTime.of(2026, 9, 10, 19, 0));
+		Cartao c2 = new Cartao(LocalDate.of(2026, 9, 10));
 		c2.adicionarItem(suco, 1);
 		c2.adicionarItem(selfService, 0.300);
-		manager.store(c2);
-		manager.commit();
+		manager.persist(c2);
+
+		Cartao c3 = new Cartao(LocalDate.of(2026, 9, 10));
+		c3.adicionarItem(agua, 3);
+		c3.adicionarItem(cerveja, 2);
+		c3.adicionarItem(selfService, 0.550);
+		manager.persist(c3);
+
+		Cartao c4 = new Cartao(LocalDate.of(2026, 9, 10));
+		c4.adicionarItem(refrigerante, 1);
+		c4.adicionarItem(salgado, 4);
+		manager.persist(c4);
+
+		Cartao c5 = new Cartao(LocalDate.of(2026, 9, 11));
+		c5.adicionarItem(suco, 2);
+		c5.adicionarItem(sobremesa, 1);
+		c5.adicionarItem(pratoFeito, 0.800);
+		c5.adicionarItem(cerveja, 3);
+		manager.persist(c5);
+
+		manager.getTransaction().commit();
 	}
 
 	// =================================================

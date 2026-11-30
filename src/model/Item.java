@@ -1,11 +1,29 @@
 package model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "item20242370001")
 public class Item {
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private long id;
+
+	// sem cascata: apagar um item nunca apaga o produto
+	@ManyToOne
 	private Produto produto;
+
 	private double quantidade;
 	private double valorItem;
+
+	@ManyToOne
+	private Cartao cartao;
 
 	public Item() {
 	}
@@ -17,10 +35,6 @@ public class Item {
 
 	public long getId() {
 		return id;
-	}
-
-	public void setId(long id) {
-		this.id = id;
 	}
 
 	public Produto getProduto() {
@@ -45,6 +59,14 @@ public class Item {
 
 	public void setValorItem(double valorItem) {
 		this.valorItem = valorItem;
+	}
+
+	public Cartao getCartao() {
+		return cartao;
+	}
+
+	public void setCartao(Cartao cartao) {
+		this.cartao = cartao;
 	}
 
 	public void calcularValorItem() {

@@ -1,132 +1,67 @@
 package util;
 /**********************************
  * IFPB - Curso Superior de Sistemas para Internet
- * Persist�ncia de Objetos
- * Prof. Fausto Maranh�o Ayres
+ * Persistencia de Objetos
+ * Prof. Fausto Maranhao Ayres
  **********************************/
 
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import javax.swing.JOptionPane;
-
-import com.db4o.Db4oEmbedded;
-import com.db4o.ObjectContainer;
-import com.db4o.config.EmbeddedConfiguration;
-import com.db4o.cs.Db4oClientServer;
-import com.db4o.cs.config.ClientConfiguration;
-
-import model.Cartao;
-import model.Item;
-import model.Produto;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
 
 public class Util {
-	private static ObjectContainer manager;
-	private static String ip;
+	private static EntityManager manager;
+	private static EntityManagerFactory factory;
+	private static final Logger logger = LogManager.getLogger(Util.class);
 
 	public static void conectar() {
 		if (manager != null)
-			return ; // ja tem uma conexao
+			return; // ja tem uma conexao
 
+		// ler arquivo util.properties
+		Properties propriedades = new Properties();
 		try {
-			//ler arquivo ip.properties			
-			Properties props = new Properties();
-			props.load(Util.class.getResourceAsStream("/util/ip.properties"));//carrega o arquivo de propriedades
-			ip = props.getProperty("ip");
-		} catch (Exception e) {
-			JOptionPane.showMessageDialog(null,	"ip incorreto=" + ip + "\n" + e.getMessage());
-			System.exit(0);
+			propriedades.load(Util.class.getResourceAsStream("/util/util.properties"));
+		} catch (IOException | NullPointerException e) {
+			throw new RuntimeException("arquivo /util/util.properties inexistente");
 		}
-		//abrir conexao com o banco
-		if(ip.equals("localhost"))
-			conectarBancoLocal(); // banco local (pasta do projeto)
-		else
-			conectarBancoRemoto(); // banco remoto (precisa de um servidor ativo)
-		
-		// ativar controle de IDs autom�ticos
-		GeradorID.ativar(manager); // ativa gera��o de IDs autom�ticos para as classes com atributo "int id"
-	}
+		String sgbd = propriedades.getProperty("sgbd");
+		String bd = propriedades.getProperty("bd");
+		String usuario = propriedades.getProperty("usuario");
+		String senha = propriedades.getProperty("senha");
+		String ip = propriedades.getProperty("ip");
 
-	private static void  conectarBancoLocal() {
-		if (manager != null)
-			return ; // ja tem uma conexao
+		// sobrescreve url/usuario/senha do persistence.xml com os dados do util.properties
+		Map<String, String> config = new HashMap<>();
+		config.put("jakarta.persistence.jdbc.url", "jdbc:" + sgbd + "://" + ip + ":5432/" + bd);
+		config.put("jakarta.persistence.jdbc.user", usuario);
+		config.put("jakarta.persistence.jdbc.password", senha);
 
-		// ---------------------------------------------------------------
-		// configurar, criar e abrir banco local (pasta do projeto)
-		// ---------------------------------------------------------------
-		EmbeddedConfiguration config = Db4oEmbedded.newConfiguration();
-		config.common().messageLevel(0); // mensagens na tela 0(desliga),1,2,3...
-		
-		// habilitar cascata na altera��o, remo��o e leitura
-		config.common().objectClass(Produto.class).cascadeOnDelete(false);
-		config.common().objectClass(Produto.class).cascadeOnUpdate(true);
-		config.common().objectClass(Produto.class).cascadeOnActivate(true);
-		config.common().objectClass(Item.class).cascadeOnDelete(false);
-		config.common().objectClass(Item.class).cascadeOnUpdate(true);
-		config.common().objectClass(Item.class).cascadeOnActivate(true);
-		config.common().objectClass(Cartao.class).cascadeOnDelete(false);
-		config.common().objectClass(Cartao.class).cascadeOnUpdate(true);
-		config.common().objectClass(Cartao.class).cascadeOnActivate(true);
-
-		// conexao local
-		//-------------- 
-		try {
-			manager = Db4oEmbedded.openFile(config, "banco.db4o");
-			//System.out.println("conectado ao banco " + ipservidor);
-		} catch (Exception e) {
-			JOptionPane.showMessageDialog(null,
-					"Erro ao conectar ao banco local \n" + e.getMessage());
-			System.exit(0);
-		}
-	}
-
-	private static void conectarBancoRemoto() {
-		if (manager != null)
-			return ; // ja tem uma conexao
-
-		// ---------------------------------------
-		// configurar e conectar banco remoto
-		// ---------------------------------------
-		ClientConfiguration config = Db4oClientServer.newClientConfiguration();
-		config.common().messageLevel(0); // 0,1,2,3...
-		
-		// habilitar cascata na altera��o, remo��o e leitura
-		config.common().objectClass(Produto.class).cascadeOnDelete(false);
-		config.common().objectClass(Produto.class).cascadeOnUpdate(true);
-		config.common().objectClass(Produto.class).cascadeOnActivate(true);
-		config.common().objectClass(Item.class).cascadeOnDelete(false);
-		config.common().objectClass(Item.class).cascadeOnUpdate(true);
-		config.common().objectClass(Item.class).cascadeOnActivate(true);
-		config.common().objectClass(Cartao.class).cascadeOnDelete(false);
-		config.common().objectClass(Cartao.class).cascadeOnUpdate(true);
-		config.common().objectClass(Cartao.class).cascadeOnActivate(true);
-
-		// **************************************
-		// Conex�o client-server
-		// **************************************
-		try {
-			manager = Db4oClientServer.openClient(config, ip, 34000, "usuario1", "senha1");
-			//System.out.println("conectado ao banco " + manager);
-		} catch (Exception e) {
-			JOptionPane.showMessageDialog(null,
-					"Erro ao conectar ao banco remoto ip=" + ip + "\n" + e.getMessage());
-			System.exit(0);
-		}
+		logger.info("----conectando " + sgbd + " ip=" + ip + " bd=" + bd);
+		factory = Persistence.createEntityManagerFactory("hibernate-" + sgbd, config);
+		manager = factory.createEntityManager();
+		logger.info("-------- conectou banco de dados");
 	}
 
 	public static void desconectar() {
-		if (manager != null) {
+		if (manager != null && manager.isOpen()) {
 			manager.close();
+			factory.close();
 			manager = null;
+			logger.info("-------- desconectou banco de dados");
 		}
 	}
-	
-	public static ObjectContainer getManager() {
-		return manager;
-	}
 
-	public static String getIP() {
-		return ip;
+	public static EntityManager getManager() {
+		return manager;
 	}
 
 }// fim da classe Util
