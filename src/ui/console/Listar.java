@@ -1,4 +1,4 @@
-package appconsole;
+package ui.console;
 /**********************************
  * IFPB - Curso Superior de Sistemas para Internet
  * Persistencia de Objetos
@@ -13,7 +13,7 @@ import jakarta.persistence.EntityManager;
 import model.Cartao;
 import model.Item;
 import model.Produto;
-import util.Util;
+import repositorio.Util;
 
 public class Listar {
 	private EntityManager manager;
@@ -31,7 +31,11 @@ public class Listar {
 			System.out.println("problema: " + e.getMessage());
 		}
 
-		Util.desconectar();
+		try {
+			Util.desconectar();
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
 		System.out.println("\nfim do programa !");
 	}
 

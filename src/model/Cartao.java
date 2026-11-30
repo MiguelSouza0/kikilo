@@ -6,6 +6,7 @@ import java.util.List;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -24,7 +25,7 @@ public class Cartao {
 
 	// cascata total: itens sao gravados/apagados junto com o cartao
 	// orphanRemoval: item removido da lista e apagado do banco (nao fica orfao)
-	@OneToMany(mappedBy = "cartao", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OneToMany(mappedBy = "cartao", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("id")
 	private List<Item> listaDeItens = new ArrayList<Item>();
 
@@ -61,11 +62,21 @@ public class Cartao {
 		this.valorCartao = valorCartao;
 	}
 
-	public void adicionarItem(Produto produto, double quantidade) {
+	public Item adicionarItem(Produto produto, double quantidade) {
 		Item item = new Item(produto, quantidade);
 		item.calcularValorItem();
 		item.setCartao(this);
 		listaDeItens.add(item);
+		valorCartao += item.getValorItem();
+		return item;
+	}
+
+	// recalcula o valor do item e mantem o total do cartao consistente
+	public void alterarItem(Item item, Produto produto, double quantidade) {
+		valorCartao -= item.getValorItem();
+		item.setProduto(produto);
+		item.setQuantidade(quantidade);
+		item.calcularValorItem();
 		valorCartao += item.getValorItem();
 	}
 

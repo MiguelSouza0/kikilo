@@ -1,6 +1,7 @@
 package model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,13 +17,13 @@ public class Item {
 	private long id;
 
 	// sem cascata: apagar um item nunca apaga o produto
-	@ManyToOne
+	@ManyToOne(fetch = FetchType.LAZY)
 	private Produto produto;
 
 	private double quantidade;
 	private double valorItem;
 
-	@ManyToOne
+	@ManyToOne(fetch = FetchType.LAZY)
 	private Cartao cartao;
 
 	public Item() {

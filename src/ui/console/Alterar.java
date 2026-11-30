@@ -1,25 +1,26 @@
-package appconsole;
+package ui.console;
 /**********************************
  * IFPB - Curso Superior de Sistemas para Internet
  * Persistencia de Objetos
  * Prof. Fausto Maranhao Ayres
  **********************************/
 
-// Tarefa do projeto (Apagar.java): apagar um objeto que tenha relacionamento(s)
+// Tarefa do projeto: remover um relacionamento existente entre dois objetos do banco
 
 import jakarta.persistence.EntityManager;
 import model.Cartao;
-import util.Util;
+import model.Item;
+import repositorio.Util;
 
-public class Deletar {
+public class Alterar {
 	private EntityManager manager;
 
-	public Deletar() {
+	public Alterar() {
 		try {
 			Util.conectar();
 			manager = Util.getManager();
 
-			apagarCartao();
+			removerItemDoCartao();
 
 		} catch (Exception e) {
 			if (manager != null && manager.getTransaction().isActive())
@@ -27,30 +28,35 @@ public class Deletar {
 			System.out.println("problema: " + e.getMessage());
 		}
 
-		Util.desconectar();
+		try {
+			Util.desconectar();
+		} catch (Exception e) {
+			System.out.println(e.getMessage());
+		}
 		System.out.println("\nfim do programa !");
 	}
 
-	private void apagarCartao() {
+	private void removerItemDoCartao() {
 		Cartao cartao = manager
-				.createQuery("select c from Cartao c order by c.id", Cartao.class)
+				.createQuery("select c from Cartao c where size(c.listaDeItens) > 0 order by c.id", Cartao.class)
 				.setMaxResults(1)
 				.getSingleResultOrNull();
 		if (cartao == null) {
-			System.out.println("nenhum cartao no banco");
+			System.out.println("nenhum cartao com itens no banco");
 			return;
 		}
 
 		manager.getTransaction().begin();
-		// cascata: os itens do cartao sao apagados junto (os produtos permanecem)
-		manager.remove(cartao);
+		Item item = cartao.getListaDeItens().get(0);
+		// orphanRemoval: o item removido da lista e apagado do banco
+		cartao.removerItem(item);
 		manager.getTransaction().commit();
 
-		System.out.println("cartao id=" + cartao.getId() + " apagado, junto com seus itens");
+		System.out.println("item id=" + item.getId() + " removido do cartao id=" + cartao.getId());
 	}
 
 	// =================================================
 	public static void main(String[] args) {
-		new Deletar();
+		new Alterar();
 	}
 }
