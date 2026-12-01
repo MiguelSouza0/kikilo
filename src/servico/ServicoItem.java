@@ -116,4 +116,11 @@ public class ServicoItem {
 	public static List<Item> listar() {
 		return repItem.listar();
 	}
+
+	public static List<Item> listarPorCartao(int idCartao) throws Exception {
+		if (repCartao.localizar(idCartao) == null)
+			throw new Exception("consultar item - cartao inexistente:" + idCartao);
+
+		return repItem.listarPorCartao(idCartao);
+	}
 }

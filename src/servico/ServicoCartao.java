@@ -109,4 +109,22 @@ public class ServicoCartao {
 	public static List<Cartao> listar() {
 		return repCartao.listar();
 	}
+
+	public static List<Cartao> listarPorData(String data) throws Exception {
+		LocalDate dt;
+		try {
+			dt = LocalDate.parse(data, formato);
+		} catch (DateTimeParseException e) {
+			throw new Exception("consultar cartao - formato data invalido:" + data);
+		}
+
+		return repCartao.listarPorData(dt);
+	}
+
+	public static List<Cartao> listarComMaisDeItens(int x) throws Exception {
+		if (x < 0)
+			throw new Exception("consultar cartao - quantidade negativa:" + x);
+
+		return repCartao.listarComMaisDeItens(x);
+	}
 }

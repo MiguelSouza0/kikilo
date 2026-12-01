@@ -54,7 +54,7 @@ public class TelaProduto {
 	/**
 	 * Launch the application.
 	 */
-	// execucao isolada, enquanto a TelaPrincipal nao existe
+	// execucao isolada desta tela
 	public static void main(String[] args) {
 		EventQueue.invokeLater(new Runnable() {
 			public void run() {
